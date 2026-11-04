@@ -1,3 +1,8 @@
+#ifndef LIST_H
+#define LIST_H
+
+#include <stddef.h>
+
 typedef struct Node{
     int value;
     size_t next;
@@ -10,10 +15,10 @@ typedef struct List{
     size_t capacity;
 } List;
 
-List ListCtor(int* values, size_t len);
-List ListEmptyCtor();
+int ListCtor(List* out_list, int* values, size_t len);
 void ListDtor(List* list);
-void ListDump(List* list);
+void ListDump(const List* list);
+size_t ListSize(const List* list);
 
 int ListInsert(List* list, int value, size_t index);
 int ListInsertFirst(List* list, int value);
@@ -23,6 +28,8 @@ int ListRemove(List* list, size_t index);
 int ListRemoveFirst(List* list);
 int ListRemoveLast(List* list);
 
-int ListGet(List* list, size_t index, int* out_val);
-int ListGetFirst(List* list, int* out_val);
-int ListGetLast(List* list, int* out_val);
+int ListGet(const List* list, size_t index, int* out_val);
+int ListGetFirst(const List* list, int* out_val);
+int ListGetLast(const List* list, int* out_val);
+
+#endif
