@@ -4,14 +4,47 @@
 
 #include "list.h"
 
-const int POISON = INT_MAX;
+const int POISON = -INT_MAX;
 
-// int ListVerify(List* list){
+static void PrintError(char* file, int line, char* error){
+    fprintf(stderr, "%s:%d: %s\n", file, line, error);
+}
 
-// }
+int ListVerify(List* list, char* file, int line){
+    char error_buffer[100] = {0}; 
 
-static void PrintError(int line, char* error){
-    fprintf(stderr, "%s:%d: %s\n", __FILE__, line, error);
+    size_t len = 0;
+    Node* cur_node = list->buffer;
+    if (cur_node->value != POISON){
+        ListDump(list);
+        sprintf(error_buffer, "Header node value=%d is not equal to POISON", cur_node->value);
+        PrintError(file, line, error_buffer);
+        return EXIT_FAILURE;
+    }
+
+    Node* prev_node = &list->buffer[cur_node->prev];
+    Node* next_node = &list->buffer[cur_node->next];
+    while (cur_node->next != 0){
+
+        if (next_node->prev != prev_node->next){
+            ListDump(list);
+            sprintf(error_buffer, "References integrity violation between nodes <%p> and <%p>", (void *)prev_node, (void *)next_node);
+            PrintError(file, line, error_buffer); 
+            return EXIT_FAILURE;
+        }
+
+        prev_node = cur_node;
+        cur_node = next_node;
+        next_node = &list->buffer[next_node->next];
+        len++;
+    };
+
+    if (len != list->len){
+            ListDump(list);
+            sprintf(error_buffer, "Actual list len=%lld is not equal to list.len=%lld", len, list->len);
+            PrintError(file, line, error_buffer);  
+            return EXIT_FAILURE;
+    }
 }
 
 static int ListRealloc(List* list, size_t new_capacity){
@@ -33,12 +66,12 @@ static int ListRealloc(List* list, size_t new_capacity){
     return EXIT_SUCCESS;
 }
 
-int ListCtor(List* out_list, int* values, size_t len){ // TODO: Исправить для правильного поведения с ()..., NULL, 0)
+int ListCtor(List* out_list, int* values, size_t len){
     assert(out_list);
 
     Node* buffer = (Node*)malloc((len + 1) * sizeof(Node));
     if (buffer == NULL){
-        PrintError(__LINE__, "memory allocation error");
+        PrintError(__FILE__, __LINE__, "memory allocation error");
         return EXIT_FAILURE;
     }
 
@@ -49,6 +82,10 @@ int ListCtor(List* out_list, int* values, size_t len){ // TODO: Исправит
     out_list->buffer[0].next = 1;
     out_list->buffer[0].prev = len;
     out_list->buffer[0].value = POISON;
+    if (len == 0){
+        return EXIT_SUCCESS;
+    }
+
     for (size_t i = 1; i < len; i++){
         out_list->buffer[i].prev = i - 1;
         out_list->buffer[i].next = i + 1;
@@ -66,9 +103,9 @@ void ListDtor(List* list){
 }
 
 void ListDump(const List* list){
-    printf("index\tuindex\tvalue\tprev\tnext\n");
+    printf("address\t\t\tindex\tuindex\tvalue\t\tprev\t\tnext\n");
     for (size_t i = 0; i < list->capacity + 1; i++){
-        printf("%lld\t%lld\t%d\t%lld\t%lld\n", i, i-1, list->buffer[i].value, list->buffer[i].prev, list->buffer[i].next);
+        printf("%p\t%lld\t%lld\t%d\t%lld\t\t%lld\n", (void *)&list->buffer[i], i, i-1, list->buffer[i].value, list->buffer[i].prev, list->buffer[i].next);
     }
 }
 
@@ -102,12 +139,11 @@ int ListInsert(List* list, int value, size_t index){
     }
 
     size_t newNodePos = 1;
-    while (newNodePos < list->capacity && list->buffer[newNodePos].value != POISON){
+    while (newNodePos <= list->capacity && list->buffer[newNodePos].value != POISON){
         newNodePos++;
     }
-    if (newNodePos == list->capacity && list->buffer[newNodePos].value != POISON){
+    if (newNodePos > list->capacity && list->buffer[newNodePos].value != POISON){
         ListRealloc(list, list->capacity * 2);
-        newNodePos++;
     }
 
     Node* oldNode = &(list->buffer[oldNodePos]);
@@ -131,12 +167,11 @@ int ListInsertLast(List* list, int value){
     size_t lastIndex = list->buffer[0].prev;
 
     size_t newNodePos = 1;
-    while (newNodePos < list->capacity && list->buffer[newNodePos].value != POISON){
+    while (newNodePos <= list->capacity && list->buffer[newNodePos].value != POISON){
         newNodePos++;
     }
-    if (newNodePos == list->capacity && list->buffer[newNodePos].value != POISON){
+    if (newNodePos > list->capacity && list->buffer[newNodePos].value != POISON){
         ListRealloc(list, list->capacity * 2);
-        newNodePos++;
     }
     
     Node newNode = {
@@ -157,12 +192,11 @@ int ListInsertFirst(List* list, int value){
     size_t firstIndex = list->buffer[0].next;
 
     size_t newNodePos = 1;
-    while (newNodePos < list->capacity && list->buffer[newNodePos].value != POISON){
+    while (newNodePos <= list->capacity && list->buffer[newNodePos].value != POISON){
         newNodePos++;
     }
-    if (newNodePos == list->capacity && list->buffer[newNodePos].value != POISON){
+    if (newNodePos > list->capacity && list->buffer[newNodePos].value != POISON){
         ListRealloc(list, list->capacity * 2);
-        newNodePos++;
     }
     
     Node newNode = {
@@ -205,9 +239,9 @@ int ListRemove(List* list, size_t index){
     list->buffer[prevNodePos].next = nextNodePos;
     list->buffer[nextNodePos].prev = prevNodePos;
 
-    list->buffer[oldNodePos].value = -1;
-    list->buffer[oldNodePos].prev = -1;
-    list->buffer[oldNodePos].next = -1;
+    list->buffer[oldNodePos].value = POISON;
+    list->buffer[oldNodePos].prev = POISON;
+    list->buffer[oldNodePos].next = POISON;
 
     list->len--;
     return EXIT_SUCCESS;
@@ -257,9 +291,9 @@ int ListRemoveLast(List* list){
     list->buffer[0].prev = prelastIndex;
     list->buffer[prelastIndex].next = 0;
 
-    list->buffer[lastIndex].value = -1;
-    list->buffer[lastIndex].next = -1;
-    list->buffer[lastIndex].prev = -1;
+    list->buffer[lastIndex].value = POISON;
+    list->buffer[lastIndex].next = POISON;
+    list->buffer[lastIndex].prev = POISON;
     
     list->len--;
     return EXIT_SUCCESS;

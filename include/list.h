@@ -19,6 +19,7 @@ int ListCtor(List* out_list, int* values, size_t len);
 void ListDtor(List* list);
 void ListDump(const List* list);
 size_t ListSize(const List* list);
+int ListVerify(List* list, char* file, int line);
 
 int ListInsert(List* list, int value, size_t index);
 int ListInsertFirst(List* list, int value);

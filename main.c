@@ -4,12 +4,12 @@
 
 
 int main(void){
-    int initarr[5] = {1, 2, 3, 4, 5};
-    List list = ListCtor(initarr, 5);
-    ListDump(&list);
-
-    ListRemove(&list, 2);
-    ListDump(&list);
+    List list = {0};
+    int values[] = {10, -1, 30};
+    size_t count = sizeof(values) / sizeof(values[0]);
+    ListCtor(&list, values, count);
+    list.buffer[2].prev = 0;
+    ListVerify(&list, __FILE__, __LINE__);
 
     ListDtor(&list);
     return 0;
