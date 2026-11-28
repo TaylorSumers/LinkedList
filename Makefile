@@ -6,10 +6,12 @@ TEST_APP := tests/list_tests.exe
 
 APP_SOURCES := \
 	src/list.c \
+	src/dump.c \
 	main.c
 
 TEST_SOURCES := \
 	src/list.c \
+	src/dump.c \
 	tests/list_tests.c
 
 HEADERS := \

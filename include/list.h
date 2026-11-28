@@ -1,7 +1,7 @@
 #ifndef LIST_H
 #define LIST_H
 
-#include <stddef.h>
+extern const int POISON;
 
 typedef struct Node{
     int value;
@@ -15,11 +15,23 @@ typedef struct List{
     size_t capacity;
 } List;
 
+
+
 int ListCtor(List* out_list, int* values, size_t len);
 void ListDtor(List* list);
-void ListDump(const List* list);
+void ListDump(const List* list, const char* file, const char* func);
+
+#define LIST_AUTO_DUMP_ENABLED 1
+#define LIST_DUMP(list) ListDump(list, __FILE__, __func__)
+
+#if LIST_AUTO_DUMP_ENABLED
+    #define LIST_AUTO_DUMP(list) LIST_DUMP(list)
+#else
+    #define LIST_AUTO_DUMP(list) ((void)0)
+#endif
+
 size_t ListSize(const List* list);
-int ListVerify(List* list, char* file, int line);
+int ListVerify(const List* list, char* file, int line);
 
 int ListInsert(List* list, int value, size_t index);
 int ListInsertFirst(List* list, int value);

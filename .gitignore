@@ -1,3 +1,5 @@
 app.exe
 /tests/list_tests.exe
 /.vscode
+/dumps
+tmp.html

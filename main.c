@@ -12,5 +12,6 @@ int main(void){
     ListVerify(&list, __FILE__, __LINE__);
 
     ListDtor(&list);
+    ((void)0);
     return 0;
 }
