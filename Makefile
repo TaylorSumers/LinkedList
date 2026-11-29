@@ -1,5 +1,5 @@
 CC := gcc
-CFLAGS := -std=c23 -g3 -O0 -Wall -Wextra -Wpedantic -Iinclude
+CFLAGS := -std=c23 -Wall -Wextra -Wpedantic -Iinclude
 
 APP := app.exe
 TEST_APP := tests/list_tests.exe
